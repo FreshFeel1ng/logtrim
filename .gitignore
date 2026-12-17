@@ -36,3 +36,6 @@ desktop.ini
 *.swp
 .DS_Store
 Thumbs.db
+
+# IDE local metadata
+.openidea/
