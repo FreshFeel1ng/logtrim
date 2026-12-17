@@ -801,13 +801,19 @@ func (st *appState) confirmDialog() {
 	)
 }
 
-// titleBar renders the integrated native title bar with the app mark, name
-// and the appearance switch.
+// appVersion is shown by --version and referenced in user-facing text.
+const appVersion = "1.1.1"
+
+// titleBar renders the integrated title bar with the app mark, name and the
+// appearance switch. The minimize / maximize / close buttons are the native
+// ones MyGo draws over the hidden title bar (the Windows 11 caption style),
+// so this bar must not draw a second set: ShowWindowControls stays false and
+// kit.TitleBar reserves the right-hand room from ui.Context.TitleBar().
 func (st *appState) titleBar() {
 	kit.TitleBar(kit.TitleBarOptions{
 		Label:              "日志精简工具标题栏",
 		MinHeight:          52,
-		ShowWindowControls: true,
+		ShowWindowControls: false,
 		Window:             mygo.CurrentWindow(),
 		Leading: func() {
 			ui.Row().BaseStyle(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(10), s.NoShrink(true)).Children(func() {
@@ -1409,7 +1415,7 @@ func openInExplorer(dir string) {
 
 func main() {
 	if len(os.Args) > 1 && (os.Args[1] == "--version" || os.Args[1] == "-v") {
-		fmt.Println("日志精简工具 1.1.0")
+		fmt.Println("日志精简工具 " + appVersion)
 		return
 	}
 	mygo.App.SetName("日志精简工具")
@@ -1429,7 +1435,8 @@ func main() {
 		if runtime.GOOS == "darwin" {
 			chrome.TrafficLightPosition = &mygo.Point{X: 16, Y: 19}
 		}
-		win := mygo.NewWindow(kit.WindowOptions(chrome))
+		opts := windowOptions(chrome)
+		win := mygo.NewWindow(opts)
 		kit.ApplyWindowTheme(win, state.appearance)
 		ui.Watch(state.appearance.Dark.Get, func(dark, _ bool) {
 			kit.ApplyWindowTheme(win, state.appearance)
@@ -1439,3 +1446,27 @@ func main() {
 		log.Fatal(err)
 	}
 }
+
+// windowOptions builds the final window options. kit.WindowOptions turns the
+// chrome into a window with its title bar hidden behind our own bar while
+// MyGo keeps drawing the native caption buttons (minimize, maximize/restore,
+// close, with Windows 11 snap layouts) at the top right. The app bar does not
+// draw any buttons itself, so there is exactly one set. Both fields are pinned
+// here so a library default change cannot bring a duplicate set back.
+func windowOptions(chrome kit.WindowChrome) mygo.WindowOptions {
+	opts := kit.WindowOptions(chrome)
+	opts.TitleBarStyle = mygo.TitleBarHiddenInset
+	opts.HideWindowButtons = false
+	return opts
+}
+
+// Build note: release binaries must be linked as GUI-subsystem executables,
+// otherwise Windows opens a console window next to the app:
+//
+//	go build -trimpath -ldflags "-H=windowsgui -s -w -X github.com/egoist/mygo.production=1" -o logtrim.exe .
+//
+// scripts/build.ps1 wraps that command, checks the PE subsystem is GUI and
+// packages the release. A GUI-subsystem exe still prints to an already open
+// terminal (so `logtrim.exe --version` works from a shell), but when started
+// from Explorer, a shortcut or the Start menu Windows creates no console
+// window for it.

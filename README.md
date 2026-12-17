@@ -32,6 +32,7 @@
 - **编码原位保留**：按字节拷贝，UTF-8（含 BOM）、GBK/ANSI、CRLF/LF 都不动；检测到 UTF-16/32 会明确提示而不是产出损坏文件。
 - **快捷时间预设**：现在往前 10 分钟 / 1 小时、今天 0 点至今、昨天全天、今天全天、仅看某一秒；仅时间日志另有“最近 10 分钟 / 最近 1 小时 / 全天 / 整点这一小时”。
 - **设置自动保存**：编辑工具、Notepad++ 位置、时间格式、各开关以及上次的日志路径与时间范围都存到 `config.json`（不写注册表、不联网）。
+- **纯 GUI 启动**：发布版以 Windows GUI 子系统链接，双击只出现图形界面，不带命令行窗口；右上角只有一套系统原生的最小化 / 最大化(还原) / 关闭按钮。
 - 跟随系统明暗主题，内置深色/浅色切换。
 
 ## 截图
@@ -69,7 +70,15 @@
 ```bash
 git clone https://github.com/FreshFeel1ng/logtrim.git
 cd logtrim
-go build -trimpath -o logtrim.exe .
+go build -trimpath -ldflags "-H=windowsgui -s -w -X github.com/egoist/mygo.production=1" -o logtrim.exe .
+```
+
+`-H=windowsgui` 不能省：不带它构建出来的是控制台子系统程序，界面能正常显示，但 Windows 会在旁边额外弹出一个命令行窗口。带上它之后从资源管理器 / 快捷方式 / 开始菜单启动只显示图形界面；从已有终端里运行仍可看到 `logtrim.exe --version` 的输出。
+
+一键构建发布包（自动带上上述参数、校验 PE 子系统为 GUI、打包 exe + 源码 + 说明 + 截图到 `dist/`）：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build.ps1
 ```
 
 国内网络可先设置代理镜像：
@@ -77,7 +86,7 @@ go build -trimpath -o logtrim.exe .
 ```powershell
 $env:GOPROXY = "https://goproxy.cn,direct"
 go mod download
-go build -trimpath -o logtrim.exe .
+go build -trimpath -ldflags "-H=windowsgui -s -w -X github.com/egoist/mygo.production=1" -o logtrim.exe .
 ```
 
 运行测试：
@@ -168,7 +177,8 @@ $env:LOGTRIM_E2E = "1"; go test -run TestOpenInNotepadLaunch -v .
 
 ## 常见问题
 
-- **双击后没反应 / 弹出 SmartScreen？** 见“快速开始”中的说明。请先把 zip 完整解压到本地文件夹再运行。
+- **双击后没反应 / 弹出 SmartScreen？** 见“快速开始”中的说明。请先把 zip 完整解压到本地文件夹再运行。如果双击后除了界面还多出一个黑色命令行窗口，说明用到了不带 `-H=windowsgui` 自行构建的 exe，请换用 Releases 里的版本或按上文参数重新构建。
+- **右上角的窗口按钮？** 只有一套：最小化、最大化/还原、关闭，由 MyGo 按系统样式绘制；左边的太阳/月亮图标是明暗主题切换，不属于窗口按钮。
 - **提示“未在日志行首识别到时间戳”？** 确认选对了文件；如日志使用了上表以外的格式，目前会明确提示而不是猜测。欢迎提 Issue 附上脱敏后的示例行。
 - **直接改写原日志失败，提示被占用？** Windows 不允许替换正被其他进程打开的文件。请先关闭占用它的程序（编辑器、`tail` 类工具、采集进程），或改用默认的新文件模式。
 - **原日志在共享盘上？** 程序需要在日志所在目录创建临时文件，请确保对该目录有写权限（可先映射为本地网络驱动器）。
@@ -186,7 +196,18 @@ $env:LOGTRIM_E2E = "1"; go test -run TestOpenInNotepadLaunch -v .
   winreg*.go     Windows 注册表读取 Notepad++ 安装位置
   open_*.go      系统默认程序打开
   *_test.go      单元测试、无窗口 UI 流程测试、可选端到端测试
+scripts/
+  build.ps1      发布构建：GUI 子系统链接、校验、打包 dist 压缩包
+docs/
+  usage-zh.txt   随包分发的使用说明（打包时转 UTF-8 BOM）
+  screenshot-*.png
 ```
+
+## 更新记录
+
+- **v1.1.1** — 修复：以 GUI 子系统（`-H=windowsgui`）链接，双击不再弹出命令行窗口；标题栏不再绘制第二套最小化/最大化/关闭按钮，只保留 MyGo 绘制的系统原生按钮；版本号集中到 `appVersion`；新增 `scripts/build.ps1`。
+- **v1.1.0** — 自定义编辑工具（Notepad++ / 系统默认程序 / 任意程序 + 参数模板 `{file}`）；自动识别 8 种日志时间格式并可手动指定；仅时间日志按时钟输入并支持跨零点；新增“昨天全天 / 今天全天 / 仅看某一秒”等预设；范围输入支持多种分隔符与缺省单位；首个公开发布版本。
+- **v1.0.0** — 初始版本（内部）。
 
 ## 隐私与安全
 
