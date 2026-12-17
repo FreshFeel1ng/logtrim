@@ -1,0 +1,38 @@
+# compiled binaries for release builds; the public repo only ships source
+*.exe
+*.exe~
+*.dll
+*.syso
+*.test
+*.out
+*.tmp
+*.zip
+*.7z
+*.tar.gz
+dist/
+release/
+build/
+
+# local runtime configuration: may contain the user's own log paths and history
+config.json
+config.json.tmp
+config-*.json
+*config*.local.json
+env.json
+
+# mygo / mygoui local caches and tooling output
+.mygo/
+.mygo-cache/
+node_modules/
+.web-cache/
+*.log
+logs/
+*.lnk
+desktop.ini
+
+# editors and OS noise
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
